@@ -107,14 +107,43 @@ background:linear-gradient(90deg,var(--P),var(--K),var(--Y));background-size:200
 .s::before,.s::after{left:13px;right:auto;width:6px;height:50%}.s::before{top:0}.s::after{top:auto;bottom:0}
 .d{left:16px;top:50%}.n,.s.key .n{position:static;transform:none}.u{position:static;transform:none;width:auto;text-align:left}}
 @media(prefers-reduced-motion:reduce){.s{animation:none;opacity:1}}
+.splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:radial-gradient(90% 60% at 50% 40%,#1d1230,#07050c 70%);transition:opacity .55s,visibility .55s;animation:autohide .4s 7s forwards;cursor:pointer}
+.splash.out{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes autohide{to{opacity:0;visibility:hidden;pointer-events:none}}
+.splash .map{width:min(76vw,400px);max-height:58vh;height:auto;overflow:visible}
+.map .ln,.map .gl{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1s cubic-bezier(.6,0,.3,1)}
+.map .ln{stroke-width:3.4}.map .gl{stroke-width:10;opacity:.45}
+.splash.go .ln,.splash.go .gl{stroke-dashoffset:0}
+.map .sd{fill:#fff;opacity:0;transition:opacity .3s}.splash.go .sd{opacity:.92}
+.map .ix{fill:none;stroke:#fff;stroke-width:1.6;opacity:0;transition:opacity .4s 2.1s}.splash.go .ix{opacity:1}
+.brand{display:flex;align-items:center;gap:14px;opacity:0;transform:translateY(10px);transition:opacity .7s 2.3s,transform .7s 2.3s}
+.splash.go .brand{opacity:1;transform:none}
+.brand svg{width:60px;height:60px;flex:none}
+.brand b{display:block;color:#f4efe6;font-family:"Playfair Display",Georgia,serif;font-size:36px;font-weight:800;line-height:1}
+.brand span{display:block;font-family:"Playfair Display",Georgia,serif;font-style:italic;color:var(--Y);font-size:16px;margin-top:4px}
+.brand small{display:block;font-size:12px;color:var(--mut);margin-top:4px}
+.skip{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom));font-size:13px;color:var(--mut)}
+.hlogo{display:flex;align-items:center;gap:14px}.hlogo svg{width:clamp(44px,7vw,58px);height:auto;flex:none}
+@media(prefers-reduced-motion:reduce){.map .ln,.map .gl,.map .sd,.map .ix,.brand{transition:none}}
 footer{margin-top:22px;font-size:13px;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){.st li{animation:none;opacity:1;transform:none}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="bl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="lg" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<symbol id="logo" viewBox="0 0 100 100"><rect x="1.5" y="1.5" width="97" height="97" rx="24" fill="#0b0812" stroke="#3a2d55" stroke-width="2"/>
+<g filter="url(#lg)" stroke-linecap="round" stroke-width="7" fill="none"><path d="M16 40H84" stroke="#a64bd1"/><path d="M42 14V86" stroke="#22d07a"/><path d="M42 66L82 84" stroke="#ffc41a"/><path d="M63 88V62" stroke="#ff5fae"/></g>
+<circle cx="42" cy="40" r="6.5" fill="#fff"/><circle cx="42" cy="66" r="6.5" fill="#fff"/><circle cx="63" cy="75.5" r="5" fill="#fff"/></symbol></defs></svg>
+<div class="splash" id="splash" role="img" aria-label="Bengaluru Metro network map">
+  <svg class="map" id="smap" viewBox="2 4 316 266"></svg>
+  <div class="brand"><svg><use href="#logo"/></svg><div><b>Metro</b><span>Bengaluru, lit up</span><small id="scount"></small></div></div>
+  <div class="skip">Tap to skip</div>
+</div>
 <div class="wrap">
 <header>
-  <h1>Bengaluru Metro, <i>lit up</i></h1>
+  <div class="hlogo"><svg aria-hidden="true"><use href="#logo"/></svg><h1>Bengaluru Metro, <i>lit up</i></h1></div>
   <p>Choose where you start and where you're going. Your route lights up in 3D, station by station, with an estimated fare.</p>
   <div class="leds"><b style="--c:var(--P)"></b><b style="--c:var(--G)"></b><b style="--c:var(--Y)"></b><b style="--c:var(--K)"></b></div>
 </header>
@@ -140,6 +169,7 @@ footer{margin-top:22px;font-size:13px;color:var(--mut)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
+const reduce0=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const LINES={
 P:{name:"Purple Line",hex:0xa64bd1,css:"var(--P)",len:43.49,st:[["Whitefield (Kadugodi)",12.9957,77.7579],["Hopefarm Channasandra",12.9873,77.754],["Kadugodi Tree Park",12.9856,77.7469],["Pattandur Agrahara",12.9877,77.7381],["Sri Sathya Sai Hospital",12.9811,77.7277],["Nallurhalli",12.9765,77.7247],["Kundalahalli",12.9775,77.7158],["Seetharampalya",12.9809,77.7088],["Hoodi",12.9888,77.7113],["Garudacharpalya",12.9935,77.7036],["Singayyanapalya",12.9966,77.6926],["Krishnarajapura (K.R. Pura)",13.0002,77.6782],["Benniganahalli",12.991,77.663],["Baiyappanahalli",12.9907,77.6525],["Swami Vivekananda Road",12.986,77.6448],["Indiranagar",12.9783,77.6385],["Halasuru",12.9758,77.6265],["Trinity",12.973,77.617],["MG Road",12.9755,77.6068],["Cubbon Park",12.981,77.5975],["Vidhana Soudha",12.9798,77.5927],["Central College",12.9744,77.5843],["Majestic",12.9757,77.5728],["KSR Railway Station",12.9757,77.566],["Magadi Road",12.9757,77.5555],["Hosahalli",12.9741,77.5455],["Vijayanagara",12.9709,77.5373],["Attiguppe",12.9618,77.5336],["Deepanjali Nagar",12.952,77.5375],["Mysuru Road",12.9465,77.53],["Pantharapalya - Nayandahalli",12.9418,77.525],["Rajarajeshwari Nagar",12.9365,77.5195],["Jnanabharathi",12.9354,77.5122],["Pattanagere",12.924,77.4985],["Kengeri Bus Terminal",12.9145,77.4875],["Kengeri",12.908,77.4765],["Challaghatta",12.8975,77.4615]]},
 G:{name:"Green Line",hex:0x22d07a,css:"var(--G)",len:33.46,st:[["Madavara",13.0577,77.4728],["Chikkabidarakallu",13.0525,77.488],["Manjunath Nagar",13.0498,77.4945],["Nagasandra",13.0479,77.5003],["Dasarahalli",13.0435,77.5126],["Jalahalli",13.0394,77.5198],["Peenya Industry",13.0363,77.5255],["Peenya",13.033,77.5333],["Goraguntepalya",13.0285,77.541],["Yeshwanthpur",13.0233,77.55],["Sandal Soap Factory",13.0145,77.554],["Mahalakshmi",13.0083,77.5488],["Rajajinagar",13.0005,77.5496],["Mahakavi Kuvempu Road",12.9985,77.5568],["Srirampura",12.9965,77.563],["Mantri Square Sampige Road",12.9905,77.5705],["Majestic",12.9757,77.5728],["Chickpete",12.9668,77.5745],["KR Market",12.961,77.5745],["National College",12.9505,77.5737],["Lalbagh",12.9465,77.58],["South End Circle",12.9385,77.58],["Jayanagar",12.9295,77.58],["RV Road",12.9215,77.5803],["Banashankari",12.9155,77.5735],["JP Nagar",12.9075,77.573],["Yelachenahalli",12.896,77.5705],["Konanakunte Cross",12.8885,77.5627],["Doddakallasandra",12.8845,77.5528],["Vajarahalli",12.8775,77.5445],["Thalaghattapura",12.8715,77.5385],["Silk Institute",12.8615,77.53]]},
@@ -167,6 +197,17 @@ function route(a,b){
 const fareFor=km=>SLABS.find(([m])=>km<=m)[1];
 const names=[...new Set(Object.values(LINES).flatMap(L=>L.st.map(s=>s[0])))];
 const $=id=>document.getElementById(id);
+/* ---------- opening splash: whole network draws itself, then the logo ---------- */
+{const sp=$("splash"),map=$("smap"),X=lo=>((lo-77.45)*1000).toFixed(1),Y=la=>((13.07-la)*1000).toFixed(1);let h="";
+ ["P","G","Y","K"].forEach((k,i)=>{const L=LINES[k],pts=L.st.map(([,la,lo])=>X(lo)+","+Y(la)).join(" "),dl=i*.45;
+  h+=`<polyline class="gl" filter="url(#bl)" pathLength="1" points="${pts}" style="stroke:${L.css};transition-delay:${dl}s"/><polyline class="ln" pathLength="1" points="${pts}" style="stroke:${L.css};transition-delay:${dl}s"/>`;
+  L.st.forEach(([,la,lo],j)=>{h+=`<circle class="sd" r="1.5" cx="${X(lo)}" cy="${Y(la)}" style="transition-delay:${(dl+.95*j/(L.st.length-1)).toFixed(2)}s"/>`})});
+ for(const n of["Majestic","RV Road","Jayadeva Hospital"]){const st=Object.values(LINES).flatMap(L=>L.st).find(s=>s[0]===n);h+=`<circle class="ix" r="4.2" cx="${X(st[2])}" cy="${Y(st[1])}"/>`}
+ map.innerHTML=h;
+ $("scount").textContent=`${Object.keys(LINES).length} lines · ${new Set(Object.values(LINES).flatMap(L=>L.st.map(s=>s[0]))).size} stations running`;
+ let done=false;const close=()=>{if(done)return;done=true;sp.classList.add("out");setTimeout(()=>sp.remove(),700)};
+ requestAnimationFrame(()=>requestAnimationFrame(()=>sp.classList.add("go")));
+ setTimeout(close,reduce0?1200:4300);sp.addEventListener("click",close);}
 const opts=Object.values(LINES).map(L=>`<optgroup label="${L.name}">${L.st.map(([n])=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")}</optgroup>`).join("");
 $("from").innerHTML=opts;$("to").innerHTML=opts;
 let saved={};try{saved=JSON.parse(localStorage.getItem("nm3d")||"{}")}catch(e){}
