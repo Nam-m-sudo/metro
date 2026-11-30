@@ -83,6 +83,15 @@ select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(
 .board li.end::before{content:"✓";background:var(--ink);border-color:var(--ink);color:#fff}
 .board b{font-weight:700}.board .st1{display:block;font-weight:700}.board .st2{display:block;color:var(--mut);font-size:15px}.board .st2 b{color:var(--ink)}
 .bnote{font-size:13px;color:var(--mut);margin:14px 0 0}
+.savebtn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--edge);background:var(--panel);cursor:pointer;font-weight:600;font-size:15px}
+.savebtn:hover{border-color:#cfc8bd}.strip .savebtn{margin-top:16px}
+.ovbtns{display:flex;gap:8px;flex:none}
+.imgov .panel{display:block;padding:8px max(4vw,16px) 24px;text-align:center}
+.imgov img{width:min(100%,520px);height:auto;border-radius:16px;border:1px solid var(--edge);box-shadow:var(--sh);background:#fff}
+.imgbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:12px max(4vw,16px) 6px}
+.imgbar .go,.imgbar a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.imgbar a.savebtn{color:var(--ink)}
+.imgtip{font-size:13px;color:var(--mut);text-align:center;margin:0 16px 8px}
 .empty{color:var(--mut)}
 .ov{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .ov[hidden]{display:none}
@@ -156,7 +165,11 @@ footer{margin-top:22px;font-size:13px;color:var(--mut)}
 </div>
 
 <div id="out"></div>
-<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ovt"><div class="ovhead"><h2 id="ovt"></h2><button type="button" class="ovx" id="ovx">Close</button></div><div class="ovlegs" id="ovlegs"></div><div class="panel" id="panel"></div></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ovt"><div class="ovhead"><h2 id="ovt"></h2><div class="ovbtns"><button type="button" class="savebtn" id="saveimg1">Save image</button><button type="button" class="ovx" id="ovx">Close</button></div></div><div class="ovlegs" id="ovlegs"></div><div class="panel" id="panel"></div></div>
+<div class="ov imgov" id="imgov" hidden role="dialog" aria-modal="true" aria-labelledby="imgt"><div class="ovhead"><h2 id="imgt">Route image</h2><button type="button" class="ovx" id="imgx">Close</button></div>
+<div class="imgbar"><button type="button" class="go" id="imgshare" hidden>Save to Photos / Share</button><a class="savebtn" id="imgdl" href="#" download="metro-route.png">Download</a></div>
+<p class="imgtip">On iPhone you can also press and hold the image, then tap <b>Save to Photos</b>.</p>
+<div class="panel"><img id="imgpv" alt="Your full metro route with all station names"></div></div>
 <footer>Unofficial personal tool. Lines as of Nov 2026: Purple, Green, Yellow, and the Pink Line from Kalena Agrahara to Tavarekere only.</footer>
 </div>
 
@@ -331,7 +344,7 @@ function show(scroll){
   if(a===b){out.innerHTML=`<p class="empty" style="margin-top:16px">Pick two different stations.</p>`;$("od").textContent="All four lines running now";$("fullbtn").hidden=true;lastLegs=null;if(has3d)overview();return}
   const hops=route(a,b);if(!hops)return;
   const legs=[];for(const h of hops){const L=legs[legs.length-1];if(L&&L.line===h.line){L.to=h.to;L.n++;L.d+=h.d;L.st.push(h.to)}else legs.push({line:h.line,from:h.from,to:h.to,n:1,d:h.d,st:[h.from,h.to]})}
-  const km=hops.reduce((s,h)=>s+h.d,0),fare=fareFor(km),qr=Math.round(fare*.95),chg=legs.length-1;
+  const km=hops.reduce((s,h)=>s+h.d,0),fare=fareFor(km),qr=Math.round(fare*.95),chg=legs.length-1;lastInfo={km,fare,qr,stops:hops.length,chg};
   $("od").innerHTML=`${esc(a)} <span>to</span> ${esc(b)}`;lastLegs=legs;$("fullbtn").hidden=false;
   if(has3d)draw3d(legs);
   let i=0;
@@ -347,24 +360,74 @@ function show(scroll){
    <div class="strip"><h2>Your route</h2>
     <div class="legs">${legs.map(L=>`<span class="leg" style="--c:${LINES[L.line].css}">${LINES[L.line].name} · ${L.n} stop${L.n>1?"s":""}</span>`).join("")}</div>
     <ol class="board">${legs.map((L,li)=>`<li style="--c:${LINES[L.line].css}"><div><span class="st1">At ${esc(L.from)}</span><span class="st2">${li?"Change to":"Board"} the <b>${LINES[L.line].name}</b> train towards <b>${esc(towards(L.line,L.from,L.to))}</b> · ride ${L.n} stop${L.n>1?"s":""}</span></div></li>`).join("")}<li class="end"><div><span class="st1">Get off at ${esc(b)}</span></div></li></ol>
-    <p class="bnote">"Towards" is the last station shown on the front of the train and on the platform signs. A few trains end early, so check that yours goes as far as your stop.</p></div></div>`;
+    <p class="bnote" style="margin-bottom:0">"Towards" is the last station shown on the front of the train and on the platform signs. A few trains end early, so check that yours goes as far as your stop.</p><button type="button" class="savebtn" id="saveimg2">Save route as image</button></div></div>`;
+  $("saveimg2").addEventListener("click",openImage);
   if(scroll)stage.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
 }
-let lastLegs=null;
+let lastLegs=null,lastInfo=null,imgURL=null,imgFile=null;
+function routeItems(legs){const items=[];legs.forEach((L,li)=>L.st.forEach((n,j)=>{if(li&&j===0)return;const isLast=li===legs.length-1&&j===L.st.length-1,chg=!isLast&&j===L.st.length-1&&li<legs.length-1;
+    const cin=items.length?LINES[L.line].css:"transparent",cout=isLast?"transparent":chg?LINES[legs[li+1].line].css:LINES[L.line].css;
+    const first=items.length===0,nl=chg?legs[li+1]:L;
+    items.push({n,cin,cout,k:first?"#2b2733":chg?cout:LINES[L.line].css,key:first||isLast||chg,chg,u:first?`Board ${LINES[L.line].name} towards ${towards(L.line,L.from,L.to)}`:chg?`Change to ${LINES[nl.line].name} towards ${towards(nl.line,nl.from,nl.to)}`:"",dc:LINES[L.line].css})}));
+  return items}
+
+const cssCol=c=>c.startsWith("var(")?getComputedStyle(document.documentElement).getPropertyValue(c.slice(4,-1)).trim():c;
+async function routeImage(legs){
+  try{await document.fonts.ready}catch(e){}
+  const items=routeItems(legs),a=legs[0].from,b=legs[legs.length-1].to,I=lastInfo,W=1080,P=64,X=P+70,NX=X+52,TW=W-NX-P;
+  const c=document.createElement("canvas"),x=c.getContext("2d");
+  const F=(w,z,serif)=>`${w} ${z}px ${serif?'"Playfair Display",Georgia,serif':'Manrope,system-ui,sans-serif'}`;
+  const wrap=(t,max,font)=>{x.font=font;const out=[];let l="";for(const w of t.split(" ")){const tt=l?l+" "+w:w;if(x.measureText(tt).width>max&&l){out.push(l);l=w}else l=tt}if(l)out.push(l);return out};
+  const title=wrap(`${a} to ${b}`,W-2*P,F(600,54,1)),sum=`${I.stops} stops · ~${I.km.toFixed(1)} km · ${I.chg?I.chg+" change"+(I.chg>1?"s":""):"no change"}`;
+  let y=P+140+(title.length-1)*64+52+82+66;const rows=[];
+  for(const it of items){const u=it.u?wrap(it.u,TW,F(500,28)):[];const h=(it.key?86:60)+u.length*38+(u.length?10:0);rows.push({it,u,y,h});y+=h}
+  const H=y+150;c.width=W;c.height=H;
+  x.fillStyle="#f4f2ee";x.fillRect(0,0,W,H);
+  x.fillStyle="#fff";x.strokeStyle="#e5e0d8";x.lineWidth=2;x.beginPath();x.roundRect(28,28,W-56,H-56,36);x.fill();x.stroke();
+  // logo + app name
+  const lg=(ox,oy,k)=>{x.save();x.translate(ox,oy);x.scale(k,k);x.lineCap="round";x.lineWidth=7;[["M16 40H84","#8e5bb5"],["M42 14V86","#3f9a6d"],["M42 66L82 84","#d3a12c"],["M63 88V62","#d6729b"]].forEach(([d,col])=>{x.strokeStyle=col;x.stroke(new Path2D(d))});x.fillStyle="#fff";x.strokeStyle="#2b2733";x.lineWidth=3;[[42,40,6],[42,66,6],[63,75.5,4.6]].forEach(([cx,cy,r])=>{x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.stroke()});x.restore()};
+  lg(P,P,.62);x.fillStyle="#2b2733";x.font=F(600,30,1);x.textBaseline="middle";x.fillText("Bengaluru Metro",P+76,P+31);
+  x.textBaseline="alphabetic";x.font=F(600,54,1);title.forEach((t,i)=>x.fillText(t,P,P+140+i*64));
+  let ty=P+140+(title.length-1)*64+52;x.font=F(500,28);x.fillStyle="#76707f";x.fillText(sum,P,ty);
+  x.font=F(700,30);x.fillStyle="#2b2733";x.fillText(`Fare ≈ ₹${I.fare} token · ₹${I.qr} QR / card`,P,ty+48);
+  x.font=F(500,22);x.fillStyle="#8a6b1c";x.fillText("Estimate, not the exact fare",P,ty+82);
+  // segments
+  rows.forEach((r,i)=>{r.cy=r.y+(r.it.key?34:24)});
+  for(let i=0;i<rows.length-1;i++){x.strokeStyle=cssCol(rows[i].it.cout);x.lineWidth=12;x.lineCap="butt";x.beginPath();x.moveTo(X,rows[i].cy);x.lineTo(X,rows[i+1].cy);x.stroke()}
+  for(const r of rows){const it=r.it;
+    x.beginPath();x.arc(X,r.cy,it.key?17:11,0,7);x.fillStyle="#fff";x.fill();x.lineWidth=it.key?7:6;x.strokeStyle=it.key?"#2b2733":cssCol(it.dc);x.stroke();
+    x.textBaseline="middle";
+    if(it.key){x.font=F(700,34);const tw=x.measureText(it.n).width;x.beginPath();x.roundRect(NX-4,r.cy-28,tw+40,56,28);x.fillStyle="#fff";x.fill();x.lineWidth=3;x.strokeStyle=cssCol(it.k);x.stroke();x.fillStyle="#2b2733";x.fillText(it.n,NX+16,r.cy+1)}
+    else{x.font=F(500,31);x.fillStyle="#5d5766";x.fillText(it.n,NX,r.cy+1)}
+    x.font=F(500,28);x.fillStyle="#2b2733";r.u.forEach((t,i)=>x.fillText(t,NX,r.cy+58+i*38))}
+  x.textBaseline="alphabetic";x.font=F(500,22);x.fillStyle="#76707f";
+  x.fillText("Unofficial personal tool · nam-m-sudo.github.io/metro",P,H-96);
+  x.fillText("“Towards” = last station shown on the train. Some trains end early.",P,H-64);
+  return await new Promise(res=>c.toBlob(res,"image/png"));
+}
+async function openImage(){if(!lastLegs)return;
+  const blob=await routeImage(lastLegs);if(!blob)return;
+  const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),name=`metro-${slug(lastLegs[0].from)}-to-${slug(lastLegs[lastLegs.length-1].to)}.png`;
+  if(imgURL)URL.revokeObjectURL(imgURL);imgURL=URL.createObjectURL(blob);
+  try{imgFile=new File([blob],name,{type:"image/png"})}catch(e){imgFile=null}
+  $("imgpv").src=imgURL;$("imgdl").href=imgURL;$("imgdl").download=name;
+  let can=false;try{can=!!(imgFile&&navigator.canShare&&navigator.canShare({files:[imgFile]}))}catch(e){}
+  $("imgshare").hidden=!can;
+  $("imgov").hidden=false;document.body.style.overflow="hidden";$("imgx").focus()}
+function closeImage(){$("imgov").hidden=true;if($("ov").hidden)document.body.style.overflow=""}
 function openFull(){if(!lastLegs)return;const legs=lastLegs,a=legs[0].from,b=legs[legs.length-1].to;
   $("ovt").innerHTML=`${esc(a)} <i>to</i> ${esc(b)}`;
   $("ovlegs").innerHTML=legs.map(L=>`<span class="leg" style="--c:${LINES[L.line].css}">${LINES[L.line].name} · ${L.n} stop${L.n>1?"s":""}</span>`).join("");
-  const items=[];legs.forEach((L,li)=>L.st.forEach((n,j)=>{if(li&&j===0)return;const isLast=li===legs.length-1&&j===L.st.length-1,chg=!isLast&&j===L.st.length-1&&li<legs.length-1;
-    const cin=items.length?LINES[L.line].css:"transparent",cout=isLast?"transparent":chg?LINES[legs[li+1].line].css:LINES[L.line].css;
-    const first=items.length===0,nl=chg?legs[li+1]:L;
-    items.push({n,cin,cout,key:first||isLast||chg,chg,u:first?`Board ${LINES[L.line].name} towards ${towards(L.line,L.from,L.to)}`:chg?`Change to ${LINES[nl.line].name} towards ${towards(nl.line,nl.from,nl.to)}`:"",dc:LINES[L.line].css})}));
+  const items=routeItems(legs);
   $("panel").innerHTML=`<div class="rail">${items.map((it,i)=>`<div class="s${it.key?" key":""}" style="--i:${i};--cin:${it.cin};--c:${it.cout};--dc:${it.dc};--k:${it.key&&i===0?"var(--ink)":it.chg?it.cout:it.dc}"><span class="d"></span><span class="n">${esc(it.n)}</span>${it.u?`<span class="u">${esc(it.u)}</span>`:""}</div>`).join("")}</div>`;
   $("ov").hidden=false;document.body.style.overflow="hidden";$("ovx").focus()}
 function closeFull(){$("ov").hidden=true;document.body.style.overflow="";$("fullbtn").focus()}
 $("fullbtn").addEventListener("click",openFull);
+$("saveimg1").addEventListener("click",openImage);$("imgx").addEventListener("click",closeImage);
+$("imgshare").addEventListener("click",()=>{if(imgFile)navigator.share({files:[imgFile],title:"Metro route"}).catch(()=>{})});
 $("resetv").addEventListener("click",()=>{if(!has3d||!S.home)return;S.target.copy(S.home.t);S.theta=S.home.th;S.phi=S.home.ph;S.zoom=1;S.vt=S.vp=0});
 $("topv").addEventListener("click",()=>{if(!has3d)return;S.phi=.12;S.vt=S.vp=0});$("ovx").addEventListener("click",closeFull);
-addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("ov").hidden)closeFull()});
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("imgov").hidden)closeImage();else if(!$("ov").hidden)closeFull()});
 $("f").addEventListener("submit",e=>{e.preventDefault();show(true)});
 $("swap").addEventListener("click",()=>{const t=$("from").value;$("from").value=$("to").value;$("to").value=t;show(false)});
 show(false);
