@@ -77,6 +77,12 @@ select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(
 .leg{font-size:13px;font-weight:600;padding:5px 12px;border-radius:99px;color:var(--ink);background:color-mix(in srgb,var(--c) 16%,#fff);border:1px solid color-mix(in srgb,var(--c) 45%,#fff)}
 .leg::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:0}
 @keyframes in{to{opacity:1;transform:none}}
+.board{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:14px;counter-reset:b}
+.board li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start}
+.board li::before{counter-increment:b;content:counter(b);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--c) 18%,#fff);border:1.5px solid var(--c)}
+.board li.end::before{content:"✓";background:var(--ink);border-color:var(--ink);color:#fff}
+.board b{font-weight:700}.board .st1{display:block;font-weight:700}.board .st2{display:block;color:var(--mut);font-size:15px}.board .st2 b{color:var(--ink)}
+.bnote{font-size:13px;color:var(--mut);margin:14px 0 0}
 .empty{color:var(--mut)}
 .ov{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .ov[hidden]{display:none}
@@ -93,7 +99,7 @@ select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(
 .s.key .d{width:22px;height:22px;border:4px solid var(--ink)}
 .n{position:absolute;left:calc(50% + 4px);bottom:24px;transform-origin:0 100%;transform:rotate(-50deg);white-space:nowrap;font-size:13px;color:#5d5766}
 .s.key .n{font-weight:600;padding:3px 10px;border-radius:99px;background:#fff;border:1.5px solid var(--k);color:var(--ink);box-shadow:0 2px 8px #2b27331a}
-.u{position:absolute;top:28px;left:50%;transform:translateX(-50%);width:64px;text-align:center;line-height:1.25;font-size:11px;font-weight:600;color:var(--mut)}
+.u{position:absolute;top:28px;left:50%;transform:translateX(-50%);width:112px;text-align:center;line-height:1.25;font-size:11px;font-weight:600;color:var(--mut)}
 @media(max-width:640px){.panel{align-items:flex-start}.rail{flex-direction:column;margin:0;padding:16px 20px 60px}
 .s{width:auto;height:46px;padding-left:44px;display:flex;align-items:center;flex-wrap:wrap;gap:0 8px}
 .s::before,.s::after{left:13px;right:auto;width:6px;height:50%}.s::before{top:0}.s::after{top:auto;bottom:0}
@@ -183,6 +189,7 @@ function route(a,b){
   return null;
 }
 const fareFor=km=>SLABS.find(([m])=>km<=m)[1];
+const towards=(line,from,to)=>{const s=LINES[line].st.map(x=>x[0]);return s.indexOf(to)>s.indexOf(from)?s[s.length-1]:s[0]};
 const names=[...new Set(Object.values(LINES).flatMap(L=>L.st.map(s=>s[0])))];
 const $=id=>document.getElementById(id);
 /* ---------- opening splash: whole network draws itself, then the logo ---------- */
@@ -338,7 +345,9 @@ function show(scroll){
     <a class="wa" href="https://wa.me/918105556677?text=Hi">Book on WhatsApp</a>
    </div>
    <div class="strip"><h2>Your route</h2>
-    <div class="legs">${legs.map(L=>`<span class="leg" style="--c:${LINES[L.line].css}">${LINES[L.line].name} · ${L.n} stop${L.n>1?"s":""}</span>`).join("")}</div></div></div>`;
+    <div class="legs">${legs.map(L=>`<span class="leg" style="--c:${LINES[L.line].css}">${LINES[L.line].name} · ${L.n} stop${L.n>1?"s":""}</span>`).join("")}</div>
+    <ol class="board">${legs.map((L,li)=>`<li style="--c:${LINES[L.line].css}"><div><span class="st1">At ${esc(L.from)}</span><span class="st2">${li?"Change to":"Board"} the <b>${LINES[L.line].name}</b> train towards <b>${esc(towards(L.line,L.from,L.to))}</b> · ride ${L.n} stop${L.n>1?"s":""}</span></div></li>`).join("")}<li class="end"><div><span class="st1">Get off at ${esc(b)}</span></div></li></ol>
+    <p class="bnote">"Towards" is the last station shown on the front of the train and on the platform signs. A few trains end early, so check that yours goes as far as your stop.</p></div></div>`;
   if(scroll)stage.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
 }
 let lastLegs=null;
@@ -347,8 +356,9 @@ function openFull(){if(!lastLegs)return;const legs=lastLegs,a=legs[0].from,b=leg
   $("ovlegs").innerHTML=legs.map(L=>`<span class="leg" style="--c:${LINES[L.line].css}">${LINES[L.line].name} · ${L.n} stop${L.n>1?"s":""}</span>`).join("");
   const items=[];legs.forEach((L,li)=>L.st.forEach((n,j)=>{if(li&&j===0)return;const isLast=li===legs.length-1&&j===L.st.length-1,chg=!isLast&&j===L.st.length-1&&li<legs.length-1;
     const cin=items.length?LINES[L.line].css:"transparent",cout=isLast?"transparent":chg?LINES[legs[li+1].line].css:LINES[L.line].css;
-    items.push({n,cin,cout,key:items.length===0||isLast||chg,chg,next:chg?LINES[legs[li+1].line].name:"",dc:LINES[L.line].css})}));
-  $("panel").innerHTML=`<div class="rail">${items.map((it,i)=>`<div class="s${it.key?" key":""}" style="--i:${i};--cin:${it.cin};--c:${it.cout};--dc:${it.dc};--k:${it.key&&i===0?"#fff":it.chg?it.cout:it.dc}"><span class="d"></span><span class="n">${esc(it.n)}</span>${it.chg?`<span class="u">Change to ${esc(it.next)}</span>`:""}</div>`).join("")}</div>`;
+    const first=items.length===0,nl=chg?legs[li+1]:L;
+    items.push({n,cin,cout,key:first||isLast||chg,chg,u:first?`Board ${LINES[L.line].name} towards ${towards(L.line,L.from,L.to)}`:chg?`Change to ${LINES[nl.line].name} towards ${towards(nl.line,nl.from,nl.to)}`:"",dc:LINES[L.line].css})}));
+  $("panel").innerHTML=`<div class="rail">${items.map((it,i)=>`<div class="s${it.key?" key":""}" style="--i:${i};--cin:${it.cin};--c:${it.cout};--dc:${it.dc};--k:${it.key&&i===0?"var(--ink)":it.chg?it.cout:it.dc}"><span class="d"></span><span class="n">${esc(it.n)}</span>${it.u?`<span class="u">${esc(it.u)}</span>`:""}</div>`).join("")}</div>`;
   $("ov").hidden=false;document.body.style.overflow="hidden";$("ovx").focus()}
 function closeFull(){$("ov").hidden=true;document.body.style.overflow="";$("fullbtn").focus()}
 $("fullbtn").addEventListener("click",openFull);
